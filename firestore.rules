@@ -1,0 +1,185 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwnerAdmin() {
+      return isSignedIn() && (
+        (
+          request.auth.token.email_verified == true &&
+          request.auth.token.email == 'leelaankana789@gmail.com'
+        ) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+        'publicContactEmail',
+        'instagramHandle',
+        'instagramUrl',
+        'linkedinHandle',
+        'linkedinUrl',
+        'coverScript',
+        'coverMainWord',
+        'updatedBy',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'publicContactEmail',
+        'instagramHandle',
+        'instagramUrl',
+        'linkedinHandle',
+        'linkedinUrl',
+        'coverScript',
+        'coverMainWord',
+        'updatedBy',
+        'updatedAt'
+      ]) &&
+      data.publicContactEmail is string && data.publicContactEmail.size() <= 160 &&
+      data.instagramHandle is string && data.instagramHandle.size() <= 80 &&
+      data.instagramUrl is string && data.instagramUrl.size() <= 300 &&
+      data.linkedinHandle is string && data.linkedinHandle.size() <= 100 &&
+      data.linkedinUrl is string && data.linkedinUrl.size() <= 300 &&
+      data.coverScript is string && data.coverScript.size() <= 40 &&
+      data.coverMainWord is string && data.coverMainWord.size() >= 1 && data.coverMainWord.size() <= 24 &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidPortraitMedia(data) {
+      return data.keys().hasAll(['imageSource', 'updatedBy', 'updatedAt']) &&
+      data.keys().hasOnly(['imageSource', 'updatedBy', 'updatedAt']) &&
+      data.imageSource is string && data.imageSource.size() <= 750000 &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+        'order',
+        'title',
+        'category',
+        'format',
+        'aspectRatio',
+        'driveFileIdOrUrl',
+        'thumbnailUrl',
+        'accentTone',
+        'isPublished',
+        'updatedBy',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'order',
+        'title',
+        'category',
+        'format',
+        'aspectRatio',
+        'driveFileIdOrUrl',
+        'thumbnailUrl',
+        'accentTone',
+        'isPublished',
+        'updatedBy',
+        'updatedAt'
+      ]) &&
+      data.order is number && data.order >= 1 && data.order <= 50 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+      data.category in ['Short-form', 'Talking-head', 'Podcast', 'Promotional', 'Motion graphics'] &&
+      data.format is string && data.format.size() >= 1 && data.format.size() <= 40 &&
+      data.aspectRatio in ['9:16', '16:9', '4:5'] &&
+      data.driveFileIdOrUrl is string && data.driveFileIdOrUrl.size() <= 500 &&
+      data.thumbnailUrl is string && data.thumbnailUrl.size() <= 350000 &&
+      data.accentTone in ['navy', 'lavender', 'cream'] &&
+      data.isPublished is bool &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid &&
+      data.updatedAt == request.time;
+    }
+
+    // Boot-time connectivity check
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Admin allowlist (read own doc only, never writable by clients)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // Public portfolio contact & social settings
+    match /site_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'main';
+      allow list: if false;
+      allow create: if isOwnerAdmin() && isValidId(configId) && configId == 'main' && isValidSiteConfig(incoming());
+      allow update: if isOwnerAdmin() && isValidId(configId) && configId == 'main' &&
+        isValidSiteConfig(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'publicContactEmail',
+          'instagramHandle',
+          'instagramUrl',
+          'linkedinHandle',
+          'linkedinUrl',
+          'coverScript',
+          'coverMainWord',
+          'updatedBy',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Public portfolio portrait image
+    match /site_media/{mediaId} {
+      allow get: if isValidId(mediaId) && mediaId == 'portrait';
+      allow list: if false;
+      allow create: if isOwnerAdmin() && isValidId(mediaId) && mediaId == 'portrait' && isValidPortraitMedia(incoming());
+      allow update: if isOwnerAdmin() && isValidId(mediaId) && mediaId == 'portrait' &&
+        isValidPortraitMedia(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['imageSource', 'updatedBy', 'updatedAt']);
+      allow delete: if isOwnerAdmin() && isValidId(mediaId) && mediaId == 'portrait';
+    }
+
+    // Public portfolio video projects
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().isPublished == true || isOwnerAdmin());
+      allow list: if resource.data.isPublished == true || isOwnerAdmin();
+      allow create: if isOwnerAdmin() && isValidId(projectId) && isValidProject(incoming());
+      allow update: if isOwnerAdmin() && isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'order',
+          'title',
+          'category',
+          'format',
+          'aspectRatio',
+          'driveFileIdOrUrl',
+          'thumbnailUrl',
+          'accentTone',
+          'isPublished',
+          'updatedBy',
+          'updatedAt'
+        ]);
+      allow delete: if isOwnerAdmin() && isValidId(projectId);
+    }
+  }
+}

@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Antonio", ui-sans-serif, system-ui, sans-serif;
+  --font-script: "Sacramento", cursive;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-cream: #F5EFE5;
+  --color-cream-surface: #ECE5D8;
+  --color-cream-elevated: #FAF6EE;
+  --color-navy: #202B4C;
+  --color-navy-muted: #505975;
+  --color-lavender: #C3BBE0;
+  --color-lavender-soft: #E5E0F2;
+  --color-lavender-deep: #62598C;
+  --color-hairline: #DAD2C5;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-cream);
+    color: var(--color-navy);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-script {
+  font-family: var(--font-script);
+}
+
+/* Crisp hollow outline layer for typography overlapping the central portrait */
+.text-editorial-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.4px #202B4C;
+}
+
+@media (min-width: 768px) {
+  .text-editorial-outline {
+    -webkit-text-stroke: 2px #202B4C;
+  }
+}
+
+/* Cream halo around "Creative" script where it crosses solid navy letters */
+.script-halo {
+  text-shadow:
+    -2px -2px 0 #F5EFE5,
+     2px -2px 0 #F5EFE5,
+    -2px  2px 0 #F5EFE5,
+     2px  2px 0 #F5EFE5,
+     0px -2px 0 #F5EFE5,
+     0px  2px 0 #F5EFE5,
+    -2px  0px 0 #F5EFE5,
+     2px  0px 0 #F5EFE5;
+}

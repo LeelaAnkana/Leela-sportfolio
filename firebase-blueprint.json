@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Public studio contact and social configuration for the portfolio.",
+      "type": "object",
+      "properties": {
+        "publicContactEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Public inquiry email displayed on the portfolio cover and contact section."
+        },
+        "instagramHandle": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Public Instagram handle text."
+        },
+        "instagramUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Public Instagram profile URL."
+        },
+        "linkedinHandle": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Public LinkedIn display label."
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Public LinkedIn profile URL."
+        },
+        "coverScript": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Handwritten script text over the cover main word (e.g. My)."
+        },
+        "coverMainWord": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Oversized condensed display word on the cover (e.g. PORTFOLIO)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of the authenticated owner who last updated the config."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "publicContactEmail",
+        "instagramHandle",
+        "instagramUrl",
+        "linkedinHandle",
+        "linkedinUrl",
+        "coverScript",
+        "coverMainWord",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "PortraitMedia": {
+      "title": "PortraitMedia",
+      "description": "Stored profile portrait URL or compressed data URL for the Cover and About sections.",
+      "type": "object",
+      "properties": {
+        "imageSource": {
+          "type": "string",
+          "maxLength": 750000,
+          "description": "Hosted image URL or compressed PNG/WebP data URL under 750KB."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["imageSource", "updatedBy", "updatedAt"]
+    },
+    "PortfolioProjectDoc": {
+      "title": "PortfolioProjectDoc",
+      "description": "Editable video project item with Google Drive link and thumbnail.",
+      "type": "object",
+      "properties": {
+        "order": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Short-form",
+            "Talking-head",
+            "Podcast",
+            "Promotional",
+            "Motion graphics"
+          ],
+          "maxLength": 40
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["9:16", "16:9", "4:5"],
+          "maxLength": 10
+        },
+        "driveFileIdOrUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "accentTone": {
+          "type": "string",
+          "enum": ["navy", "lavender", "cream"],
+          "maxLength": 20
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "order",
+        "title",
+        "category",
+        "format",
+        "aspectRatio",
+        "driveFileIdOrUrl",
+        "thumbnailUrl",
+        "accentTone",
+        "isPublished",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Allowlisted studio administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/site_config/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Public portfolio contact and social links (document id: main)."
+    },
+    "/site_media/{mediaId}": {
+      "schema": { "$ref": "#/entities/PortraitMedia" },
+      "description": "Portfolio portrait media (document id: portrait)."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/PortfolioProjectDoc" },
+      "description": "Published video portfolio projects with Google Drive URLs."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Read-only admin allowlist documents."
+    }
+  }
+}
